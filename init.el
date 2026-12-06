@@ -23,10 +23,9 @@
             (setq gc-cons-threshold (* 64 1024 1024)
                   gc-cons-percentage 0.1)))
 
-;; Keep an emacsclient endpoint scoped to this configuration.  Starting it is
-;; harmless when one is already running, and the error is intentionally only a
-;; message so a normal GUI startup never becomes unusable.
-(unless noninteractive
+;; Daemon startup starts its server after initialization.
+;; A standalone GUI session can also serve clients when no server is running.
+(unless (or noninteractive (daemonp))
   (require 'server)
   (unless (server-running-p)
     (condition-case err

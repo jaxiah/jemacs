@@ -1,6 +1,6 @@
 ;; -*- lexical-binding: t; -*-
 
-;;; my-programming.el --- C/C++, Python, Eglot, Dape, and formatting
+;;; my-programming.el --- C/C++, Python, Markdown, Eglot, and formatting
 
 (global-set-key (kbd "M-;") #'comment-line)
 (global-set-key (kbd "M-g -") #'my/open-config)
@@ -38,15 +38,24 @@
 (when (my/package-available-p 'markdown-mode)
   (use-package markdown-mode
     :ensure nil
-    :mode (("README\\.md\\'" . gfm-mode)
-           ("\\.md\\'" . markdown-mode)
-           ("\\.markdown\\'" . markdown-mode))
+    :mode (("\\.md\\'" . markdown-mode)
+           ("\\.markdown\\'" . markdown-mode)
+           ("README\\.md\\'" . gfm-mode))
     :bind (:map markdown-mode-map
                 ("C-c C-e" . markdown-do))
+    :hook
+    (markdown-mode . (lambda ()
+                       ;; Formatting belongs to Prettier, not the LSP server.
+                       (setq-local eglot-ignored-server-capabilities
+                                   '(:documentFormattingProvider
+                                     :documentRangeFormattingProvider))
+                       (eglot-ensure)))
     :custom-face
     (markdown-code-face ((t (:inherit default))))))
 
 (require 'eglot)
+
+(require 'my-markdown-lsp)
 
 (setq eglot-autoshutdown t
       eglot-send-changes-idle-time 0.5
@@ -64,25 +73,12 @@
                 python-mode-hook python-ts-mode-hook))
   (add-hook hook #'eglot-ensure))
 
-;; Use the faster, more precise built-in Tree-sitter modes when grammars have
-;; been installed.  This is conditional: a fresh Chocolatey installation
-;; keeps working without downloading grammar DLLs.
-(when (fboundp 'treesit-language-available-p)
-  (dolist (mapping '((c-mode . c-ts-mode)
-                     (c++-mode . c++-ts-mode)
-                     (python-mode . python-ts-mode)))
-    (when (condition-case nil
-              (treesit-language-available-p
-               (pcase (cdr mapping)
-                 ('c-ts-mode 'c)
-                 ('c++-ts-mode 'cpp)
-                 ('python-ts-mode 'python)))
-            (error nil))
-      (add-to-list 'major-mode-remap-alist mapping))))
+(require 'my-treesit)
 
 (with-eval-after-load 'project
   (when (boundp 'project-vc-extra-root-markers)
-    (add-to-list 'project-vc-extra-root-markers "pyproject.toml")))
+    (dolist (marker '("pyproject.toml" "pyrightconfig.json"))
+      (add-to-list 'project-vc-extra-root-markers marker))))
 
 (add-hook 'eglot-managed-mode-hook
           (lambda ()
@@ -117,6 +113,9 @@
       (when (executable-find "black")
         (setq formatters
               (append formatters '(("Python" (black "-l" "1024"))))))
+      (when (executable-find "prettier")
+        (setq formatters
+              (append formatters '(("Markdown" (prettier))))))
       (when formatters
         (setq-default format-all-formatters formatters)))))
 
@@ -162,38 +161,6 @@
                    :console "integratedTerminal"
                    :showReturnValue t
                    :stopOnEntry nil))))
-
-(defun my/enable-copilot ()
-  "Install Copilot from Git and enable it in programming buffers."
-  (interactive)
-  (setq my-enable-copilot t)
-  (condition-case err
-      (progn
-        (unless (my/package-available-p 'copilot)
-          (require 'package-vc)
-          (package-vc-install
-           '(copilot :url "https://github.com/copilot-emacs/copilot.el.git"
-                     :branch "main")))
-        (require 'copilot)
-        (add-hook 'prog-mode-hook #'copilot-mode)
-        (define-key copilot-completion-map (kbd "<tab>") #'copilot-accept-completion)
-        (define-key copilot-completion-map (kbd "TAB") #'copilot-accept-completion)
-        (define-key copilot-completion-map (kbd "C-TAB")
-                    #'copilot-accept-completion-by-word)
-        (define-key copilot-completion-map (kbd "C-<tab>")
-                    #'copilot-accept-completion-by-word)
-        (define-key copilot-completion-map (kbd "C-n") #'copilot-next-completion)
-        (define-key copilot-completion-map (kbd "C-p") #'copilot-previous-completion)
-        (setq copilot-max-char -1)
-        (customize-save-variable 'my-enable-copilot t)
-        (message "Copilot enabled; authenticate with its normal command if needed"))
-    (error
-     (setq my-enable-copilot nil)
-     (user-error "Could not install or load Copilot: %s"
-                 (error-message-string err)))))
-
-(when my-enable-copilot
-  (my/enable-copilot))
 
 (when (fboundp 'repeat-mode)
   (repeat-mode 1))

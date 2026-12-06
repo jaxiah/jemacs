@@ -11,28 +11,39 @@ directory instead of using the default Emacs directory.
 - C/C++ support expects `clangd` and optionally `clang-format`.
 - Python support works with Eglot-compatible language servers and optionally
   `black` and `debugpy`.
+- Markdown uses [Markdown Oxide](https://github.com/Feel-ix-343/markdown-oxide)
+  for navigation and [Prettier](https://prettier.io/) for formatting.
 
 Package downloads use the local proxy `localhost:4878` by default. Set
 `my-package-proxy` to `nil` in `custom.el` to use a direct connection.
 
 ## Starting Emacs
 
-Run or double-click:
+Double-click `run-emacs-server.cmd` to start the Emacs daemon for this
+configuration. It uses the default server name and keeps its authentication
+file at `data/server/server`. The console briefly confirms that the server
+is ready or already running.
 
-```bat
-run-emacs.cmd
+In Explorer, choose **Open with** → **Emacs Client** to connect to the daemon.
+Closing the last client frame leaves the daemon running.
+
+On a new Windows profile, install GNU Emacs, then run this from the
+configuration directory:
+
+```powershell
+powershell.exe -NoProfile -File .\register-emacs-client.ps1
 ```
 
-The launcher uses `runemacs.exe`, selects this directory with
-`--init-directory`, and starts an iconified 160-by-48 frame. The configuration
-reveals and centers the frame after initialization, avoiding the temporary raw
-Emacs window and a console window.
+The script finds the installed Emacs, uses its icon, and registers
+**Emacs Client** for the current user. If Emacs is in a custom location,
+append `-EmacsBin 'D:\Apps\Emacs\bin'`. The server and client scripts use
+the selected installation. Run registration again after moving the
+configuration or the Emacs installation.
 
-An equivalent manual command is:
-
-```bat
-runemacs.exe --init-directory="C:\path\to\jemacs" --no-splash --geometry=160x48 --iconic
-```
+In Explorer, right-click a file and select **Open with** → **Choose another
+app** → **Emacs Client**. Set a default for that file type in the dialog if
+you want one. The registration script adds the application to the chooser
+without setting file-type defaults.
 
 ## Editing experience
 
@@ -46,15 +57,58 @@ runemacs.exe --init-directory="C:\path\to\jemacs" --no-splash --geometry=160x48 
 - `C-x C-r` opens recent files, and `C-x C-b` uses Ibuffer.
 - C/C++ and Python use Eglot. Tree-sitter modes are selected automatically when
   their grammars are installed.
+- Eglot starts automatically for files in recognized projects. For a loose
+  file, `M-x eglot` uses its containing directory as a temporary workspace.
+  Project commands and Eglot require a subdirectory when the workspace is a
+  drive or network-share root.
 - Dape and formatting support are available as optional programming tools.
 - Exiting, saving, and modified-buffer prompts follow normal Emacs behavior.
+
+## Tree-sitter
+
+Run `powershell.exe -NoProfile -File .\install-treesit-grammars.ps1` from this
+directory to build the C, C++, and Python grammars on Windows. The script uses
+Git, the Tree-sitter CLI, and a C compiler, and puts the DLLs in
+`data/tree-sitter/`. Emacs selects the matching Tree-sitter mode the next time
+the file is opened after loading the configuration.
+
+In a Tree-sitter buffer, `C-M-a` and `C-M-e` move to function boundaries,
+`C-M-h` marks the function, and `C-M-t` can swap sibling expressions such
+as two arguments. `M-x treesit-explore-mode` shows the syntax tree.
+
+## Markdown
+
+Put `markdown-oxide.exe` on PATH, for example in `C:\tools`. Prettier can be
+installed with `npm install --global prettier`.
+
+Eglot starts Markdown Oxide for files in Git repositories, Obsidian vaults
+with `.obsidian/`, and directories containing `.moxide.toml`. Existing
+`.marksman.toml` files also work as project root markers. Loose Markdown files
+can be edited using `markdown-mode`.
+
+- `M-.`: follow a Markdown or wiki link to its file or heading.
+- `M-,`: return from a jump.
+- `M-?`: find references to the heading or link at point.
+- `M-g o` / `M-g i`: select a heading through Consult Outline / Imenu.
+- `M-x consult-eglot-symbols`: search symbols across the workspace.
+- `M-x eglot-rename` renames a heading and updates wiki links to it. Check
+  regular Markdown anchors after renaming the heading.
+- `M-x eglot-code-actions`: show the server's available code actions.
+- `C-c f`: format the current buffer with Prettier through `format-all`.
+
+Formatting is manual and independent of LSP. Prettier reads project
+configuration and `.prettierignore`; its default `proseWrap: "preserve"` keeps
+existing paragraph wrapping. No format-on-save hook is enabled.
+
+For same-buffer display, `markdown-mode` already provides markup hiding
+(`C-c C-x C-m`) and local inline images (`C-c C-x C-i`). These are display
+toggles, not an external preview or a full WYSIWYG editor.
 
 Useful commands:
 
 - `M-x my/open-config` opens the main init file.
 - `M-x my/package-report` reports package and external-tool availability.
 - `M-x my/install-optional-packages` installs optional development packages.
-- `M-x my/enable-copilot` installs and enables Copilot on demand.
 
 ## Startup diagnostics
 

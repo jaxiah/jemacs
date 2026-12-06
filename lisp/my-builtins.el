@@ -21,6 +21,9 @@
 (electric-pair-mode 1)
 (windmove-default-keybindings)
 
+;; Let C-j use the usual newline binding in Lisp Interaction buffers.
+(keymap-unset lisp-interaction-mode-map "C-j" t)
+
 ;; Display line numbers only where they help.  Other modes retain Emacs's
 ;; default, so they need no explicit disabling hooks.
 (dolist (hook '(prog-mode-hook conf-mode-hook))

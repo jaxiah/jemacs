@@ -46,6 +46,8 @@
            ("M-g w" . avy-goto-word-1)
            ("M-g l" . avy-goto-line))))
 
+(require 'my-project)
+
 (when (my/package-available-p 'projectile)
   (use-package projectile
     :ensure nil
@@ -61,7 +63,8 @@
     :custom (projectile-completion-system 'default)
     :config
     ;; Keep Python projects discoverable even when they have no VCS metadata.
-    (add-to-list 'projectile-project-root-files "pyproject.toml")))
+    (dolist (marker '("pyproject.toml" "pyrightconfig.json"))
+      (add-to-list 'projectile-project-root-files marker))))
 
 (when (my/package-available-p 'magit)
   (use-package magit

@@ -139,7 +139,8 @@ not make a usable built-in Emacs fail to start."
                      (if (my/package-available-p package) "available" "missing"))))
     (princ "\nExecutables:\n")
     (dolist (program '("git" "rg" "clangd" "clang-format" "python"
-                       "pyright-langserver" "black" "pwsh" "node"))
+                       "pyright-langserver" "black" "pwsh" "node"
+                       "markdown-oxide" "prettier"))
       (princ (format "  %-22s %s\n" program (or (executable-find program) "missing"))))))
 
 ;; Install the stable, frequently used layer during first startup.  The

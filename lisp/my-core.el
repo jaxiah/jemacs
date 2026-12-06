@@ -33,6 +33,9 @@
 (when (boundp 'native-comp-eln-load-path)
   (add-to-list 'native-comp-eln-load-path my-eln-directory))
 
+;; Locally installed tools stay with this configuration and out of Git.
+(add-to-list 'exec-path (expand-file-name "bin/" my-data-directory))
+
 ;; Keep every state file inside the selected init directory.  This is the key
 ;; property that makes `--init-directory' useful on Windows.
 (setq custom-file (expand-file-name "custom.el" my-config-directory)
@@ -50,8 +53,7 @@
       auto-save-file-name-transforms
       `((".*" ,(file-name-as-directory
                  (expand-file-name "auto-save/" my-data-directory)) t))
-      server-auth-dir (expand-file-name "server/" my-data-directory)
-      server-name "jemacs")
+      server-auth-dir (expand-file-name "server/" my-data-directory))
 
 (load custom-file 'noerror 'nomessage)
 
@@ -98,14 +100,6 @@
 (defconst my-font-candidates
   '("Maple Mono NL NF CN" "Cascadia Mono" "Consolas" "Segoe UI Mono")
   "Font families tried in order on graphical frames.")
-
-(defcustom my-enable-copilot nil
-  "Whether to install and enable Copilot at startup.
-
-The default is nil because Copilot is a separately authenticated service and
-requires a GitHub checkout.  Use `M-x my/enable-copilot' when it is wanted."
-  :type 'boolean
-  :group 'my-emacs)
 
 ;; ---------------------------------------------------------------------------
 ;; Personal commands

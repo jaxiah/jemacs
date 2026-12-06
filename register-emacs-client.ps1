@@ -104,16 +104,76 @@ static class EmacsClient
 [IO.File]::WriteAllText((Join-Path $bin 'emacs-bin.txt'), $installation)
 $classes = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Classes', $true)
 $command = '"{0}" "%1"' -f $launcher
+$launcherIcon = '"{0}",0' -f $launcher
 $applicationKey = $classes.CreateSubKey('Applications\emacs-client.exe')
 $applicationKey.SetValue('FriendlyAppName', 'Emacs Client')
-$applicationKey.CreateSubKey('DefaultIcon').SetValue('', ('"{0}",0' -f $launcher))
+$applicationKey.CreateSubKey('DefaultIcon').SetValue('', $launcherIcon)
 $applicationKey.CreateSubKey('shell\open\command').SetValue('', $command)
+$directoryMenuLabel = 'Open in Emacs Client'
+$directoryVerb = $classes.CreateSubKey('Directory\shell\EmacsClient')
+$directoryVerb.SetValue('', $directoryMenuLabel)
+$directoryVerb.SetValue('Icon', $launcherIcon)
+$directoryVerb.CreateSubKey('command').SetValue('', $command)
+
+$backgroundVerb = $classes.CreateSubKey('Directory\Background\shell\EmacsClient')
+$backgroundVerb.SetValue('', $directoryMenuLabel)
+$backgroundVerb.SetValue('Icon', $launcherIcon)
+# Keep a drive root's final backslash from escaping the closing quote.
+$backgroundVerb.CreateSubKey('command').SetValue('', ('"{0}" "%V\."' -f $launcher))
+
 $appPaths = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\App Paths\emacs-client.exe')
+$previousLauncher = $appPaths.GetValue('')
 $appPaths.SetValue('', $launcher)
+
+$commandDirectory = Join-Path $PSScriptRoot 'data\commands'
+New-Item -ItemType Directory -Path $commandDirectory -Force | Out-Null
+@'
+@echo off
+powershell.exe -NoProfile -NonInteractive -File "%~dp0..\..\run-emacs-client.ps1" %*
+exit /b %errorlevel%
+'@ | Set-Content -LiteralPath (Join-Path $commandDirectory 'emcl.cmd') -Encoding ASCII
+
+$previousCommandDirectory = if ($previousLauncher -and $previousLauncher -ne $launcher) {
+    Join-Path (Split-Path -Parent (Split-Path -Parent $previousLauncher)) 'commands'
+}
+
+function Update-CommandPath([string]$value) {
+    $entries = @($value -split ';' | Where-Object {
+        !$previousCommandDirectory -or
+            [Environment]::ExpandEnvironmentVariables($_.Trim('"')).TrimEnd('\') -ne $previousCommandDirectory
+    })
+    $current = $entries -join ';'
+    $registered = $entries | Where-Object {
+        [Environment]::ExpandEnvironmentVariables($_.Trim('"')).TrimEnd('\') -eq $commandDirectory
+    }
+    if ($registered) { return $current }
+    if (!$current) { return $commandDirectory }
+    return $current.TrimEnd(';') + ';' + $commandDirectory
+}
+
+$environment = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+$userPath = $environment.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+$updatedPath = Update-CommandPath $userPath
+$pathChanged = $updatedPath -ne $userPath
+if ($pathChanged) {
+    $kind = if ($environment.GetValueNames() -contains 'Path') { $environment.GetValueKind('Path') } else { 'ExpandString' }
+    $environment.SetValue('Path', $updatedPath, $kind)
+}
+$env:Path = Update-CommandPath $env:Path
 
 Add-Type -Name ShellAssociation -Namespace EmacsClient -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("shell32.dll")]
 public static extern void SHChangeNotify(int eventId, uint flags, IntPtr first, IntPtr second);
+
+[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam,
+    string lParam, uint flags, uint timeout, out UIntPtr result);
 '@
 [EmacsClient.ShellAssociation]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+if ($pathChanged) {
+    $result = [UIntPtr]::Zero
+    [void][EmacsClient.ShellAssociation]::SendMessageTimeout(
+        [IntPtr]0xffff, 0x001a, [IntPtr]::Zero, 'Environment', 2, 1000, [ref]$result)
+}
 Write-Host "Registered Emacs Client for this user using $installation"
+Write-Host 'Use emcl from a new terminal to open Emacs Client.'

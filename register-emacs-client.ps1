@@ -52,8 +52,8 @@ $stagedLauncher = Join-Path $staging 'emacs-client.exe'
 $source = Join-Path $staging 'emacs-client.cs'
 $fallbackIcon = Join-Path $staging 'emacs.ico'
 
-# Explorer needs an application executable for Open with. This GUI launcher
-# forwards the Unicode filename to run-emacs-client.ps1.
+# Explorer needs a GUI executable for Open with. The command-line shortcut
+# uses the same launcher so neither entry point needs PowerShell at runtime.
 try {
     $icon = Join-Path (Split-Path -Parent $installation) 'share\icons\hicolor\scalable\apps\emacs.ico'
     if (!(Test-Path -LiteralPath $icon -PathType Leaf)) {
@@ -68,32 +68,82 @@ try {
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Emacs Client")]
 
 static class EmacsClient
 {
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
         string directory = AppDomain.CurrentDomain.BaseDirectory;
-        string script = Path.GetFullPath(Path.Combine(directory, @"..\..\run-emacs-client.ps1"));
-        string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-        string arguments = "-NoProfile -NonInteractive -File \"" + script + "\"";
-        if (args.Length > 0)
-            arguments += " \"" + args[0] + "\"";
+        string settings = Path.Combine(directory, "emacs-bin.txt");
+        string client = File.Exists(settings)
+            ? Path.Combine(File.ReadAllText(settings).Trim(), "emacsclientw.exe")
+            : null;
+        if (!File.Exists(client))
+        {
+            MessageBox.Show("Emacs was not found. Run register-emacs-client.ps1 again.",
+                "Emacs Client", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
 
-        var launch = new ProcessStartInfo(powershell, arguments)
+        var launch = new ProcessStartInfo(client, BuildArguments(args))
         {
             UseShellExecute = false,
             CreateNoWindow = true
         };
-        using (Process.Start(launch)) { }
+        launch.EnvironmentVariables["EMACS_SERVER_FILE"] =
+            Path.GetFullPath(Path.Combine(directory, @"..\server\server"));
+        if (launch.EnvironmentVariables["TERM"] == "dumb")
+            launch.EnvironmentVariables.Remove("TERM");
+        using (Process process = Process.Start(launch))
+        {
+            process.WaitForExit();
+            return process.ExitCode;
+        }
+    }
+
+    static string BuildArguments(string[] args)
+    {
+        string[] files = args.FirstOrDefault() == "--" ? args.Skip(1).ToArray() : args;
+        if (!files.Any(path => path.Any(character => character > 127)) ||
+            files.Any(path => path.StartsWith("-", StringComparison.Ordinal) ||
+                              path.StartsWith("+", StringComparison.Ordinal)))
+        {
+            return "-n -r " + string.Join(" ", args.Select(QuoteArgument));
+        }
+
+        // The Windows client uses the system code page for filename arguments.
+        // Pass the full Unicode paths as base64 inside an ASCII Lisp request.
+        var visits = files.Select(path =>
+        {
+            string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(Path.GetFullPath(path)));
+            return "(find-file (decode-coding-string (base64-decode-string \"" + encoded + "\") 'utf-8))";
+        });
+        // An evaluation request can otherwise select the daemon's terminal frame.
+        string expression =
+            "(let ((frame (or (and (display-graphic-p) (selected-frame)) " +
+            "(seq-find (function display-graphic-p) (frame-list)) (make-frame-on-display \"w32\")))) " +
+            "(with-selected-frame frame " + string.Join(" ", visits) + ") (select-frame-set-input-focus frame))";
+        return "-n -r --eval " + QuoteArgument(expression);
+    }
+
+    static string QuoteArgument(string argument)
+    {
+        // Escape quotes and keep any adjacent or final backslashes literal.
+        string escaped = Regex.Replace(argument, @"(\\*)""", "$1$1\\\"");
+        escaped = Regex.Replace(escaped, @"\\+$", "$&$&");
+        return "\"" + escaped + "\"";
     }
 }
 '@ | Set-Content -LiteralPath $source -Encoding ASCII
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
-    & $compiler /nologo /target:winexe "/out:$stagedLauncher" "/win32icon:$icon" $source
+    & $compiler /nologo /target:winexe /reference:System.Windows.Forms.dll "/out:$stagedLauncher" "/win32icon:$icon" $source
     if ($LASTEXITCODE -ne 0) { throw 'Could not build the Emacs Client launcher.' }
     Copy-Item -LiteralPath $stagedLauncher -Destination $launcher -Force
 } finally {
@@ -127,11 +177,14 @@ $appPaths.SetValue('', $launcher)
 
 $commandDirectory = Join-Path $PSScriptRoot 'data\commands'
 New-Item -ItemType Directory -Path $commandDirectory -Force | Out-Null
-@'
+$commandScript = @'
 @echo off
-powershell.exe -NoProfile -NonInteractive -File "%~dp0..\..\run-emacs-client.ps1" %*
+"%~dp0..\bin\emacs-client.exe" %*
 exit /b %errorlevel%
-'@ | Set-Content -LiteralPath (Join-Path $commandDirectory 'emcl.cmd') -Encoding ASCII
+'@
+$commandScriptPath = Join-Path $commandDirectory 'emcl.cmd'
+$commandScript = ($commandScript -replace '\r?\n', "`r`n") + "`r`n"
+[IO.File]::WriteAllText($commandScriptPath, $commandScript, [Text.Encoding]::ASCII)
 
 $previousCommandDirectory = if ($previousLauncher -and $previousLauncher -ne $launcher) {
     Join-Path (Split-Path -Parent (Split-Path -Parent $previousLauncher)) 'commands'

@@ -34,11 +34,12 @@ configuration directory:
 powershell.exe -NoProfile -File .\register-emacs-client.ps1
 ```
 
-The script finds the installed Emacs, registers **Emacs Client** with its
+The script registers **Emacs Client** in Start and Explorer with the Emacs
 icon, and adds `emcl.cmd` to the current user's `PATH`. After starting the
-daemon, use `emcl` or `emcl ".\notes.md"` from a new terminal.
-The Explorer entries and `emcl` launch `emacsclientw.exe` directly through
-the registered launcher.
+daemon, search for **Emacs Client** in Start or use `emcl` from a new
+terminal. These entries share the same launcher, which calls
+`emacsclientw.exe` directly. Use `emcl ".\notes.md"` to open a file from the
+terminal.
 
 If Emacs is in a custom location, append `-EmacsBin 'D:\Apps\Emacs\bin'`.
 The server and client use the selected installation. Run registration again

@@ -175,6 +175,15 @@ $appPaths = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Micro
 $previousLauncher = $appPaths.GetValue('')
 $appPaths.SetValue('', $launcher)
 
+$startMenuPrograms = [Environment]::GetFolderPath('Programs', 'Create')
+$shell = New-Object -ComObject WScript.Shell
+$shortcut = $shell.CreateShortcut((Join-Path $startMenuPrograms 'Emacs Client.lnk'))
+$shortcut.TargetPath = $launcher
+$shortcut.Arguments = ''
+$shortcut.WorkingDirectory = [Environment]::GetFolderPath('UserProfile')
+$shortcut.IconLocation = "$launcher,0"
+$shortcut.Save()
+
 $commandDirectory = Join-Path $PSScriptRoot 'data\commands'
 New-Item -ItemType Directory -Path $commandDirectory -Force | Out-Null
 $commandScript = @'
@@ -229,4 +238,5 @@ if ($pathChanged) {
         [IntPtr]0xffff, 0x001a, [IntPtr]::Zero, 'Environment', 2, 1000, [ref]$result)
 }
 Write-Host "Registered Emacs Client for this user using $installation"
+Write-Host 'Search for Emacs Client in Start to open it.'
 Write-Host 'Use emcl from a new terminal to open Emacs Client.'

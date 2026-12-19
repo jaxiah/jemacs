@@ -45,8 +45,8 @@
 ;; same one during startup.
 (dolist (frame-alist-variable '(default-frame-alist initial-frame-alist))
   (dolist (frame-parameter '((fullscreen . nil)
-                             (width . 160)
-                             (height . 48)))
+                             (width . 180)
+                             (height . 60)))
     (set frame-alist-variable
          (cons frame-parameter
                (assq-delete-all (car frame-parameter)

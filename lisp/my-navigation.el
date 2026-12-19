@@ -1,6 +1,6 @@
 ;; -*- lexical-binding: t; -*-
 
-;;; my-navigation.el --- buffers, windows, and modal editing
+;;; my-navigation.el --- buffers and windows
 
 (when (my/package-available-p 'which-key)
   (use-package which-key
@@ -46,6 +46,11 @@
            ("M-g w" . avy-goto-word-1)
            ("M-g l" . avy-goto-line))))
 
+(when (my/package-available-p 'iedit)
+  (use-package iedit
+    :ensure nil
+    :bind ("C-;" . iedit-mode)))
+
 (require 'my-project)
 
 (when (my/package-available-p 'projectile)
@@ -60,7 +65,10 @@
           (expand-file-name "projectile-frecency.eld" my-data-directory))
     (projectile-mode 1)
     :bind-keymap ("C-c p" . projectile-command-map)
-    :custom (projectile-completion-system 'default)
+    :custom
+    (projectile-completion-system 'default)
+    (projectile-indexing-method 'alien)
+    (projectile-generic-command "rg --files --null")
     :config
     ;; Keep Python projects discoverable even when they have no VCS metadata.
     (dolist (marker '("pyproject.toml" "pyrightconfig.json"))
@@ -82,36 +90,5 @@
               (lambda ()
                 (unless (file-remote-p default-directory)
                   (auto-revert-mode 1))))))
-
-(defun my/toggle-evil-mode ()
-  "Toggle global Evil mode while leaving Emacs state as the default."
-  (interactive)
-  (unless (fboundp 'evil-mode)
-    (unless (my/ensure-package 'evil)
-      (user-error "Could not install Evil; run M-x my/install-optional-packages"))
-    (require 'evil))
-  (evil-mode (if (bound-and-true-p evil-mode) -1 1))
-  (message "Evil mode %s" (if (bound-and-true-p evil-mode) "enabled" "disabled")))
-
-(global-set-key (kbd "M-z") #'my/toggle-evil-mode)
-
-;; Evil is deliberately absent from the normal startup path.  If the user
-;; invokes M-z, load it and preserve the familiar Emacs cursor keys in insert
-;; state.
-(setq evil-want-C-u-scroll t)
-
-(defun my/evil-emacs-like-insert-bindings ()
-  "Keep familiar Emacs cursor keys available in Evil insert state."
-  (define-key evil-insert-state-map (kbd "C-f") #'forward-char)
-  (define-key evil-insert-state-map (kbd "C-b") #'backward-char)
-  (define-key evil-insert-state-map (kbd "C-n") #'next-line)
-  (define-key evil-insert-state-map (kbd "C-p") #'previous-line)
-  (define-key evil-insert-state-map (kbd "C-a") #'beginning-of-line)
-  (define-key evil-insert-state-map (kbd "C-e") #'end-of-line)
-  (define-key evil-insert-state-map (kbd "C-d") #'delete-char)
-  (define-key evil-insert-state-map (kbd "C-k") #'kill-line))
-
-(with-eval-after-load 'evil
-  (add-hook 'evil-mode-hook #'my/evil-emacs-like-insert-bindings))
 
 (provide 'my-navigation)

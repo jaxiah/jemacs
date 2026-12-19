@@ -57,11 +57,20 @@ under **Show more options**.
 
 ## Editing experience
 
-- Standard Emacs keybindings remain the default; `M-z` toggles Evil on demand.
+- Standard Emacs keybindings are used; `M-z` keeps the default `zap-to-char` and `M-Z` runs `zap-up-to-char`.
 - Vertico, Orderless, Consult, Marginalia, Embark, Corfu, and Cape provide
   completion and navigation.
 - Projectile, Magit, Ace Window, Avy, Expand Region, Which-Key, and Beacon are
   available without replacing normal Emacs workflows.
+- Projectile uses `alien` indexing with `rg --files --null` for fast project
+  file listing.
+- In Orderless minibuffer completion, prefix a component with `;` (for example
+  `;zw`) to enable Chinese pinyin matching on demand.
+- `C-;` toggles `iedit-mode` to edit all occurrences of the symbol or region
+  in the buffer (press `C-0 C-;` to restrict to the current function).
+- For cross-file edits, export `consult-ripgrep` results via `C-.` then `E`,
+  enter `wgrep` with `C-c C-p`, edit, and apply with `C-c C-c` (`C-c C-k`
+  aborts).
 - `C-s` starts isearch with the active region when one exists.
 - `C-u C-x C-f` opens a file literally.
 - `C-x C-r` opens recent files, and `C-x C-b` uses Ibuffer.
@@ -69,10 +78,36 @@ under **Show more options**.
   their grammars are installed.
 - Eglot starts automatically for files in recognized projects. For a loose
   file, `M-x eglot` uses its containing directory as a temporary workspace.
-  Project commands and Eglot require a subdirectory when the workspace is a
-  drive or network-share root.
+  Project commands and Eglot reject drive roots, network-share roots, and
+  the home and Windows user-profile directories as workspace roots. Projects
+  in their subdirectories still work. Eglot disables dynamic
+  `didChangeWatchedFiles` watching to avoid slow `w32notify` teardown on
+  Windows (buffer auto-revert is unaffected); run `M-x eglot-reconnect` after
+  large external file changes.
 - Dape and formatting support are available as optional programming tools.
 - Exiting, saving, and modified-buffer prompts follow normal Emacs behavior.
+
+### Common keybindings
+
+| Keys | Action |
+| --- | --- |
+| `M-z` / `M-Z` | `zap-to-char` / `zap-up-to-char` (use `M--` to reverse) |
+| `C-;` / `C-0 C-;` | `iedit-mode` in buffer / current function |
+| `C-=` (`=`, `w`, `s`, `i q`, `a q`, `i (`, `a (`, `c`, `d`) | `expand-region` semantic selections |
+| `M-g c` / `M-g w` / `M-g l` | `avy-goto-char` / `avy-goto-word-1` / `avy-goto-line` |
+| `C-x o` | `ace-window` |
+| `C-c p` | Projectile command map |
+| `C-x g` / `C-x C-n` | `magit-status` / `dired-sidebar-toggle-sidebar` |
+| `C-.` | `embark-act` (`E` exports search results for `wgrep`) |
+| `C-c C-p` / `C-c C-c` / `C-c C-k` (in grep buffer) | Enter `wgrep` / apply edits / abort |
+| `M-s r` / `M-s l` / `M-s g` / `M-s d` | `consult-ripgrep` / `consult-line` / `consult-grep` / `consult-find` |
+| `M-g o` / `M-g i` / `M-g m` / `M-g k` | `consult-outline` / `consult-imenu` / `consult-mark` / `consult-global-mark` |
+| `C-x b` / `C-x p b` / `M-y` | `consult-buffer` / `consult-project-buffer` / `consult-yank-pop` |
+| `;` prefix (minibuffer) | On-demand Orderless pinyin matching (e.g. `;zw`) |
+| `C-s` / `C-u C-x C-f` | Isearch with active region / open file literally |
+| `C-x C-r` / `C-x C-b` | `recentf-open-files` / `ibuffer` |
+| `M-;` / `M-o` (C/C++) | `comment-line` / `ff-find-other-file` |
+| `C-c f` / `C-x C-a d` / `M-g -` | `format-all-buffer` / `dape` / open `init.el` |
 
 ## Tree-sitter
 

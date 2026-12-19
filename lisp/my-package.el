@@ -61,11 +61,11 @@ current local proxy does not preserve GNU ELPA's detached archive signature."
 (defconst my-core-packages
   '(consult vertico orderless marginalia embark embark-consult
     corfu cape which-key projectile ace-window avy expand-region
-    beacon pinyinlib markdown-mode dtrt-indent pyvenv magit)
+    beacon pinyinlib markdown-mode dtrt-indent pyvenv magit iedit wgrep)
   "Packages installed automatically for normal use.")
 
 (defconst my-optional-packages
-  '(evil dired-sidebar consult-eglot consult-eglot-embark dape format-all)
+  '(dired-sidebar consult-eglot consult-eglot-embark dape format-all)
   "Packages for the current C/C++ and Python workflow.")
 
 (defun my/package-refresh-contents ()

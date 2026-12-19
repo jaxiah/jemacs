@@ -24,8 +24,9 @@
     (completion-category-overrides
      '((file (styles basic partial-completion))))))
 
-;; Chinese project names and paths remain searchable by either their original
-;; text or pinyin initials, while ordinary Orderless matching is unchanged.
+;; Chinese project names and paths remain searchable by pinyin initials when
+;; explicitly prefixed with `;', avoiding expensive pinyin regexps on ordinary
+;; English and code completion.
 (when (my/package-available-p 'pinyinlib)
   (use-package pinyinlib
     :ensure nil
@@ -34,7 +35,12 @@
     (defun my/orderless-regexp-pinyin (component)
       "Turn a minibuffer COMPONENT into an Orderless pinyin regexp."
       (orderless-regexp (pinyinlib-build-regexp-string component)))
-    (add-to-list 'orderless-matching-styles #'my/orderless-regexp-pinyin)))
+    (defun my/orderless-pinyin-dispatch (pattern _index _total)
+      "Use pinyin matching only when PATTERN starts with `;'."
+      (when (and (string-prefix-p ";" pattern)
+                 (> (length pattern) 1))
+        (cons 'my/orderless-regexp-pinyin (substring pattern 1))))
+    (add-to-list 'orderless-style-dispatchers #'my/orderless-pinyin-dispatch)))
 
 (when (my/package-available-p 'marginalia)
   (use-package marginalia
@@ -51,6 +57,11 @@
   (use-package embark-consult
     :ensure nil
     :hook (embark-collect-mode . consult-preview-at-point-mode)))
+
+(when (my/package-available-p 'wgrep)
+  (use-package wgrep
+    :ensure nil
+    :defer t))
 
 (when (my/package-available-p 'corfu)
   (use-package corfu

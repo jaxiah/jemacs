@@ -57,6 +57,11 @@
 ;; than the legacy buffer-menu for a project-oriented workflow.
 (global-set-key (kbd "C-x C-b") #'ibuffer)
 
+;; Keep M-z as default `zap-to-char' and bind M-Z to `zap-up-to-char'.
+(autoload 'zap-up-to-char "misc"
+  "Kill up to, but not including ARGth occurrence of CHAR." t)
+(global-set-key (kbd "M-Z") #'zap-up-to-char)
+
 ;; Handle files with very long lines without making ordinary buffers slower.
 (when (require 'so-long nil t)
   (global-so-long-mode 1))

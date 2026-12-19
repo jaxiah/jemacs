@@ -4,18 +4,32 @@
 
 (require 'project)
 
+(defun my/project-home-directory-p (directory)
+  "Return non-nil if DIRECTORY is the local home or Windows profile root."
+  (unless (file-remote-p directory)
+    (let ((name (directory-file-name (expand-file-name directory)))
+          (windows (eq system-type 'windows-nt)))
+      (seq-some
+       (lambda (home)
+         (when (and home (not (string-empty-p home)))
+           (eq t (compare-strings name nil nil
+                                  (directory-file-name (expand-file-name home))
+                                  nil nil windows))))
+       (list "~" (and windows (getenv "USERPROFILE")))))))
+
 (defun my/project-directory-p (directory)
-  "Return non-nil if DIRECTORY is below a filesystem or Windows share root."
+  "Return non-nil if DIRECTORY is suitable as a project root."
   (let ((local-name (file-local-name (expand-file-name directory))))
     (and (file-name-parent-directory local-name)
          ;; Emacs considers the UNC host to be the parent of a share.
          (not (and (eq system-type 'windows-nt)
-                   (string-match-p "\\`//[^/]+/[^/]+/?\\'" local-name))))))
+                   (string-match-p "\\`//[^/]+/[^/]+/?\\'" local-name)))
+         (not (my/project-home-directory-p directory)))))
 
 (defun my/project-check-directory (directory)
   "Return DIRECTORY or reject it as a project workspace."
   (unless (my/project-directory-p directory)
-    (user-error "Choose a project subdirectory instead of the filesystem or share root %s"
+    (user-error "Choose a project subdirectory instead of the filesystem, share, or home root %s"
                 directory))
   directory)
 
@@ -56,7 +70,21 @@
 (defun my/eglot-check-workspace (_modes project &rest _)
   (my/project-check-directory (project-root project)))
 
+(defun my/eglot-disable-file-watchers (caps)
+  "Disable `didChangeWatchedFiles' registration to avoid slow w32notify watches."
+  (when-let* ((ws (copy-sequence (plist-get caps :workspace))))
+    (setq caps (plist-put (copy-sequence caps)
+                          :workspace
+                          (plist-put ws :didChangeWatchedFiles
+                                     '(:dynamicRegistration :json-false)))))
+  caps)
+
 (with-eval-after-load 'eglot
+  (when (boundp 'eglot-watch-files-outside-project-root)
+    (setq eglot-watch-files-outside-project-root nil))
+  (when (boundp 'eglot-events-buffer-config)
+    (setq eglot-events-buffer-config '(:size 0 :format short)))
+  (advice-add 'eglot-client-capabilities :filter-return #'my/eglot-disable-file-watchers)
   (advice-add 'eglot-ensure :around #'my/eglot-ensure-in-project)
   ;; The connection entry point also covers explicit requests and reconnects.
   (advice-add 'eglot--connect :before #'my/eglot-check-workspace))

@@ -109,6 +109,37 @@ under **Show more options**.
 | `M-;` / `M-o` (C/C++) | `comment-line` / `ff-find-other-file` |
 | `C-c f` / `C-x C-a d` / `M-g -` | `format-all-buffer` / `dape` / open `init.el` |
 
+### Using `iedit`
+
+Put point on a symbol (or select a region) and press **`C-;`** to highlight
+every matching occurrence in the buffer. Edit any highlighted occurrence and
+all other occurrences update live; press **`C-;`** (or **`C-g`**) to exit.
+(While `iedit-mode` is active, `M-;` temporarily toggles individual
+occurrences instead of running `comment-line`.)
+
+- **Entering `iedit` and scoping**:
+  - `C-;` on a symbol — highlight all complete symbol matches in the buffer.
+  - `C-;` during `isearch` (`C-s`) — edit all matches of the current search string.
+  - `C-0 C-;` or `M-H` — restrict matches to the current function.
+  - `C-1 C-;` — start from just the single occurrence at point, then expand
+    with `M-n` / `M-p` (next/previous occurrence) or `M-}` / `M-{` (by line).
+  - `M-I` — restrict matches to the current line.
+  - Once `iedit-mode` is active, select a region and press `C-;` again to
+    exclude matches outside that region (`C-u C-;` excludes inside it).
+  - Note: pressing `C-;` with a region selected while `iedit-mode` is off
+    matches that selected text across the buffer.
+- **Navigation and filtering**:
+  - `TAB` / `S-TAB` — jump to the next/previous occurrence.
+  - `M-<` / `M->` — jump to the first/last occurrence.
+  - `M-;` — exclude or re-include the occurrence at point.
+  - `C-'` — hide/show unmatched context lines; `C-"` — hide/show matched lines.
+- **Batch actions**:
+  - `M-R` — replace all occurrences with new text.
+  - `M-D` — delete all occurrences; `M-SPC` — replace with spaces.
+  - `M-U` / `M-L` — uppercase / lowercase all occurrences.
+  - `M-N` — insert incrementing numbers at all occurrences.
+  - `C-?` — show the `iedit` occurrence key help.
+
 ## Tree-sitter
 
 Run `powershell.exe -NoProfile -File .\install-treesit-grammars.ps1` from this

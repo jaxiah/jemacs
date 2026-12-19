@@ -9,7 +9,8 @@
 (when (treesit-available-p)
   (dolist (entry '((c . (c-mode . c-ts-mode))
                    (cpp . (c++-mode . c++-ts-mode))
-                   (python . (python-mode . python-ts-mode))))
+                   (python . (python-mode . python-ts-mode))
+                   (bash . (sh-mode . bash-ts-mode))))
     (when (treesit-language-available-p (car entry))
       (add-to-list 'major-mode-remap-alist (cdr entry)))))
 

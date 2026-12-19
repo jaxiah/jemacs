@@ -75,6 +75,19 @@
 
 (require 'my-treesit)
 
+(when (my/package-available-p 'powershell)
+  (use-package powershell
+    :ensure nil
+    :mode (("\\.ps1\\'" . powershell-mode)
+           ("\\.psm1\\'" . powershell-mode)
+           ("\\.psd1\\'" . powershell-mode))))
+
+(when (and (my/package-available-p 'nu-ts-mode)
+           (treesit-language-available-p 'nu))
+  (use-package nu-ts-mode
+    :ensure nil
+    :mode "\\.nu\\'"))
+
 (with-eval-after-load 'project
   (when (boundp 'project-vc-extra-root-markers)
     (dolist (marker '("pyproject.toml" "pyrightconfig.json"))

@@ -62,7 +62,7 @@ current local proxy does not preserve GNU ELPA's detached archive signature."
   '(consult vertico orderless marginalia embark embark-consult
     corfu cape which-key projectile ace-window avy expand-region
     beacon pinyinlib markdown-mode dtrt-indent pyvenv magit iedit wgrep
-    powershell nu-ts-mode)
+    powershell nu-ts-mode zig-ts-mode neocaml)
   "Packages installed automatically for normal use.")
 
 (defconst my-optional-packages

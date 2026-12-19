@@ -88,6 +88,14 @@
     :ensure nil
     :mode "\\.nu\\'"))
 
+(when (treesit-language-available-p 'rust)
+  (add-to-list 'auto-mode-alist '("\\.rs\\'" . rust-ts-mode)))
+
+(when (treesit-language-available-p 'lean)
+  (autoload 'my-lean-ts-mode "my-lean-ts-mode"
+    "Lightweight Tree-sitter major mode for reading Lean 4 files." t)
+  (add-to-list 'auto-mode-alist '("\\.lean\\'" . my-lean-ts-mode)))
+
 (with-eval-after-load 'project
   (when (boundp 'project-vc-extra-root-markers)
     (dolist (marker '("pyproject.toml" "pyrightconfig.json"))

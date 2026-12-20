@@ -80,15 +80,52 @@
     :commands magit-status
     :bind ("C-x g" . magit-status)))
 
-(when (my/package-available-p 'dired-sidebar)
-  (use-package dired-sidebar
+(when (my/package-available-p 'nerd-icons)
+  (use-package nerd-icons
     :ensure nil
-    :commands dired-sidebar-toggle-sidebar
-    :bind ("C-x C-n" . dired-sidebar-toggle-sidebar)
+    :defer t
+    :custom
+    ;; Use the installed Nerd Font instead of the missing default
+    ;; "Symbols Nerd Font Mono" so icons render instead of hex boxes.
+    (nerd-icons-font-family "Maple Mono NL NF CN")))
+
+(when (my/package-available-p 'treemacs)
+  (use-package treemacs
+    :ensure nil
+    :defer t
+    :bind ("C-x C-n" . treemacs)
+    :custom
+    (treemacs-persist-file
+     (expand-file-name "treemacs-persist" my-data-directory))
+    (treemacs-width 36)
+    (treemacs-indentation 2)
+    (treemacs-collapse-dirs 3)
+    (treemacs-show-hidden-files t)
     :config
-    (add-hook 'dired-sidebar-mode-hook
-              (lambda ()
-                (unless (file-remote-p default-directory)
-                  (auto-revert-mode 1))))))
+    (treemacs-follow-mode 1)
+    ;; Avoid Windows w32notify stalls; press `g' in Treemacs or rely on Magit
+    ;; hooks to refresh the tree.
+    (treemacs-filewatch-mode -1)
+    (treemacs-fringe-indicator-mode 'always)
+    (define-key treemacs-mode-map [mouse-1] #'treemacs-single-click-expand-action)
+    (when (executable-find "git")
+      (treemacs-git-mode 'simple))))
+
+(when (my/package-available-p 'treemacs-nerd-icons)
+  (use-package treemacs-nerd-icons
+    :ensure nil
+    :after (treemacs nerd-icons)
+    :config
+    (treemacs-load-theme "nerd-icons")))
+
+(when (my/package-available-p 'treemacs-projectile)
+  (use-package treemacs-projectile
+    :ensure nil
+    :after (treemacs projectile)))
+
+(when (my/package-available-p 'treemacs-magit)
+  (use-package treemacs-magit
+    :ensure nil
+    :after (treemacs magit)))
 
 (provide 'my-navigation)

@@ -8,6 +8,7 @@
 (add-to-list 'load-path (expand-file-name "lisp/" user-emacs-directory))
 
 (require 'my-core)
+(require 'my-wsl)
 (require 'my-package)
 (require 'my-builtins)
 (require 'my-ui)

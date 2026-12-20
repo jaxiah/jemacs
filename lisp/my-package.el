@@ -62,11 +62,12 @@ current local proxy does not preserve GNU ELPA's detached archive signature."
   '(consult vertico orderless marginalia embark embark-consult
     corfu cape which-key projectile ace-window avy expand-region
     beacon pinyinlib markdown-mode dtrt-indent pyvenv magit iedit wgrep
-    powershell nu-ts-mode zig-ts-mode neocaml)
+    powershell nu-ts-mode zig-ts-mode neocaml nerd-icons
+    treemacs treemacs-nerd-icons treemacs-projectile treemacs-magit)
   "Packages installed automatically for normal use.")
 
 (defconst my-optional-packages
-  '(dired-sidebar consult-eglot consult-eglot-embark dape format-all)
+  '(consult-eglot consult-eglot-embark dape format-all)
   "Packages for the current C/C++ and Python workflow.")
 
 (defun my/package-refresh-contents ()
@@ -153,5 +154,12 @@ not make a usable built-in Emacs fail to start."
 
 (when my-auto-install-core-packages
   (my/ensure-core-packages))
+
+;; Keep `package-selected-packages' aware of declared core and installed
+;; optional packages so `package-autoremove' never removes them even when
+;; `custom.el' is absent or out of sync.
+(dolist (pkg (append my-core-packages
+                     (seq-filter #'package-installed-p my-optional-packages)))
+  (add-to-list 'package-selected-packages pkg))
 
 (provide 'my-package)

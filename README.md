@@ -71,6 +71,11 @@ under **Show more options**.
 - For cross-file edits, export `consult-ripgrep` results via `C-.` then `E`,
   enter `wgrep` with `C-c C-p`, edit, and apply with `C-c C-c` (`C-c C-k`
   aborts).
+- `C-x C-n` toggles `treemacs` (with Nerd Font icons, Git status, and
+  single-click expand/open; `treemacs-filewatch-mode` is disabled to avoid
+  `w32notify` stalls on Windows—press `g` to refresh).
+- On Windows, `M-x my/open-wsl` (or `C-x C-f /wsl:` with Tab completion)
+  opens installed WSL distributions over TRAMP without needing SSH.
 - `C-s` starts isearch with the active region when one exists.
 - `C-u C-x C-f` opens a file literally.
 - `C-x C-r` opens recent files, and `C-x C-b` uses Ibuffer.
@@ -97,7 +102,7 @@ under **Show more options**.
 | `M-g c` / `M-g w` / `M-g l` | `avy-goto-char` / `avy-goto-word-1` / `avy-goto-line` |
 | `C-x o` | `ace-window` |
 | `C-c p` | Projectile command map |
-| `C-x g` / `C-x C-n` | `magit-status` / `dired-sidebar-toggle-sidebar` |
+| `C-x g` / `C-x C-n` | `magit-status` / `treemacs` |
 | `C-.` | `embark-act` (`E` exports search results for `wgrep`) |
 | `C-c C-p` / `C-c C-c` / `C-c C-k` (in grep buffer) | Enter `wgrep` / apply edits / abort |
 | `M-s r` / `M-s l` / `M-s g` / `M-s d` | `consult-ripgrep` / `consult-line` / `consult-grep` / `consult-find` |

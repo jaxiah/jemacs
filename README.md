@@ -55,6 +55,21 @@ Right-click a folder icon or an empty area inside a folder and choose
 **Open in Emacs Client** to open that folder in Dired. On Windows 11, look
 under **Show more options**.
 
+### Quick CLI editor (`prompt-init.el`)
+
+For CLI `$EDITOR` / `$VISUAL` prompts (such as `agy`, Codex, or `git commit`)
+without starting a daemon or loading packages, use:
+
+```text
+emacs -Q -l C:/Users/cookc/AppData/Roaming/.emacs.d/prompt-init.el
+```
+
+It opens a clean, UTF-8, `180x60` GUI frame (`wombat` theme,
+`Maple Mono NL NF CN` font, soft line wrapping, clipboard integration, `M-Z` for
+`zap-up-to-char`, and no backup/auto-save/lock files). Press `C-c C-c` to save
+and exit (`0`), or `C-c C-k` to discard changes and abort (`1`). Standard
+`C-x C-s` / `C-x C-c` also work.
+
 ## Editing experience
 
 - Standard Emacs keybindings are used; `M-z` keeps the default `zap-to-char` and `M-Z` runs `zap-up-to-char`.
